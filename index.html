@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -10,6 +11,7 @@
   <meta name="description" content="تحليل ذكي للأسهم السعودية مدعوم بالذكاء الاصطناعي" />
 
   <!-- PWA Icons -->
+
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
 
@@ -289,10 +291,12 @@
     /* Slide up stagger */
     .stock-card { animation: fadeIn 0.3s ease backwards; }
   </style>
+
 </head>
 <body>
 
 <!-- SPLASH -->
+
 <div id="splash">
   <div class="splash-logo">📈</div>
   <div class="splash-title">محلل الأسهم</div>
@@ -301,11 +305,13 @@
 </div>
 
 <!-- APP -->
+
 <div id="app" style="opacity:0; transition: opacity 0.4s;">
 
   <div class="status-bar"></div>
 
   <!-- Top Nav -->
+
   <nav class="top-nav">
     <div class="nav-logo">
       <div class="nav-icon">📈</div>
@@ -315,45 +321,49 @@
   </nav>
 
   <!-- Scroll Area -->
+
   <div class="scroll-area" id="mainScroll">
 
-    <!-- Install Banner -->
-    <div id="install-banner">
-      <span style="font-size:1.8rem">📲</span>
-      <div class="install-text">
-        <strong>ثبّت التطبيق</strong>
-        اضغط لإضافته لشاشة الرئيسية
-      </div>
-      <button class="install-btn" id="installBtn">تثبيت</button>
-    </div>
+```
+<!-- Install Banner -->
+<div id="install-banner">
+  <span style="font-size:1.8rem">📲</span>
+  <div class="install-text">
+    <strong>ثبّت التطبيق</strong>
+    اضغط لإضافته لشاشة الرئيسية
+  </div>
+  <button class="install-btn" id="installBtn">تثبيت</button>
+</div>
 
-    <!-- Search -->
-    <div class="search-wrap">
-      <span class="search-icon">🔍</span>
-      <input class="search-input" id="searchInput" type="search" placeholder="ابحث عن سهم أو قطاع..." />
-    </div>
+<!-- Search -->
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input class="search-input" id="searchInput" type="search" placeholder="ابحث عن سهم أو قطاع..." />
+</div>
 
-    <!-- Stocks -->
-    <div class="section-label">اختر السهم</div>
-    <div class="stocks-grid" id="stocksGrid"></div>
+<!-- Stocks -->
+<div class="section-label">اختر السهم</div>
+<div class="stocks-grid" id="stocksGrid"></div>
 
-    <!-- Analysis Types -->
-    <div class="section-label">نوع التحليل</div>
-    <div class="chips-wrap" id="chipsWrap"></div>
+<!-- Analysis Types -->
+<div class="section-label">نوع التحليل</div>
+<div class="chips-wrap" id="chipsWrap"></div>
 
-    <!-- Custom question -->
-    <div class="section-label">سؤال مخصص (اختياري)</div>
-    <textarea class="custom-textarea" id="customQ" rows="3" placeholder="مثال: ما تأثير رؤية 2030 على هذا السهم؟"></textarea>
+<!-- Custom question -->
+<div class="section-label">سؤال مخصص (اختياري)</div>
+<textarea class="custom-textarea" id="customQ" rows="3" placeholder="مثال: ما تأثير رؤية 2030 على هذا السهم؟"></textarea>
 
-    <!-- Button -->
-    <button class="analyze-btn" id="analyzeBtn" disabled>اختر سهماً أولاً</button>
+<!-- Button -->
+<button class="analyze-btn" id="analyzeBtn" disabled>اختر سهماً أولاً</button>
 
-    <!-- Result -->
-    <div id="resultWrap"></div>
+<!-- Result -->
+<div id="resultWrap"></div>
+```
 
   </div>
 
   <!-- Bottom Nav -->
+
   <nav class="bottom-nav">
     <div class="nav-item active" onclick="switchTab('home')">
       <span class="nav-item-icon">🏠</span>تحليل
@@ -372,6 +382,9 @@
 </div>
 
 <script>
+// Groq API Key - يُحفظ في المتصفح
+let GROQ_API_KEY = localStorage.getItem('groq_key') || '';
+
 const STOCKS = [
   { symbol: "2222", name: "أرامكو السعودية", sector: "الطاقة" },
   { symbol: "1120", name: "الراجحي", sector: "البنوك" },
@@ -464,6 +477,15 @@ document.getElementById('analyzeBtn').addEventListener('click', runAnalysis);
 
 async function runAnalysis() {
   if (!selectedStock) return;
+
+  // Check API key
+  if (!GROQ_API_KEY) {
+    const key = prompt('🔑 أدخل مفتاح Groq API (مجاني من console.groq.com):');
+    if (!key) return;
+    GROQ_API_KEY = key.trim();
+    localStorage.setItem('groq_key', GROQ_API_KEY);
+  }
+
   const btn = document.getElementById('analyzeBtn');
   btn.disabled = true; btn.textContent = '⏳ جاري التحليل...';
 
@@ -490,17 +512,23 @@ async function runAnalysis() {
   }, 200);
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + GROQ_API_KEY
+      },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1500,
+        messages: [
+          { role: 'system', content: 'أنت محلل مالي متخصص في سوق الأسهم السعودية. تقدم تحليلات احترافية دقيقة باللغة العربية.' },
+          { role: 'user', content: prompt }
+        ]
       })
     });
     const data = await res.json();
-    const text = data.content?.map(c => c.text || '').join('\n') || 'لم يتم الحصول على تحليل.';
+    const text = data.choices?.[0]?.message?.content || 'لم يتم الحصول على تحليل.';
 
     // Streaming effect
     const body = document.getElementById('resultBody');
@@ -548,16 +576,38 @@ ${customQ ? `سؤال إضافي: ${customQ}` : ''}
 function switchTab(tab) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   event.currentTarget.classList.add('active');
-  if (tab !== 'home') {
-    const resultWrap = document.getElementById('resultWrap');
-    if (!resultWrap.innerHTML) {
-      resultWrap.innerHTML = `
-        <div class="empty-state fade-in">
-          <div class="empty-icon">${tab === 'watch' ? '⭐' : tab === 'news' ? '📰' : '⚙️'}</div>
-          <div class="empty-text">${tab === 'watch' ? 'المفضلة ستظهر هنا قريباً' : tab === 'news' ? 'الأخبار قريباً' : 'الإعدادات قريباً'}</div>
-        </div>`;
-    }
+  const resultWrap = document.getElementById('resultWrap');
+  if (tab === 'settings') {
+    resultWrap.innerHTML = `
+      <div class="result-card fade-in">
+        <div class="result-header">
+          <div class="status-dot"></div>
+          <div class="result-title">⚙️ الإعدادات</div>
+        </div>
+        <div style="padding:0.5rem 0">
+          <div class="section-label">مفتاح Groq API</div>
+          <input id="keyInput" class="search-input" type="password"
+            placeholder="sk-..." value="${GROQ_API_KEY}"
+            style="margin-bottom:0.8rem" />
+          <button class="analyze-btn" style="margin:0" onclick="saveKey()">💾 حفظ المفتاح</button>
+          <p style="color:#64748b;font-size:0.78rem;margin-top:0.8rem;text-align:center">
+            احصل على مفتاح مجاني من<br>
+            <a href="https://console.groq.com" style="color:#00d4aa">console.groq.com</a>
+          </p>
+        </div>
+      </div>`;
+  } else if (tab !== 'home') {
+    resultWrap.innerHTML = `
+      <div class="empty-state fade-in">
+        <div class="empty-icon">${tab === 'watch' ? '⭐' : '📰'}</div>
+        <div class="empty-text">${tab === 'watch' ? 'المفضلة قريباً' : 'الأخبار قريباً'}</div>
+      </div>`;
   }
+}
+
+function saveKey() {
+  const val = document.getElementById('keyInput').value.trim();
+  if (val) { GROQ_API_KEY = val; localStorage.setItem('groq_key', val); alert('✅ تم حفظ المفتاح!'); }
 }
 
 // PWA Install
@@ -586,5 +636,6 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
+
 </body>
 </html>
